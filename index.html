@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#14213d">
+<title>UA2770 Live Weather · for Lisa Gardner</title>
+<style>
+  :root { --navy:#14213d; --gold:#f6c453; --red:#c1121f; --amber:#ef6c00; --green:#1b7d3f; --paper:#fffdf8; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: Georgia, "Times New Roman", serif; margin: 0; background: #e9e4d8;
+    color: #1c1c1c; line-height: 1.5;
+  }
+  .wrap { max-width: 640px; margin: 0 auto; background: var(--paper); min-height: 100vh;
+          box-shadow: 0 0 24px rgba(0,0,0,.12); }
+
+  /* Masthead */
+  .mast { background: var(--navy); color: #fdf3d8; text-align: center; padding: 16px 16px 12px;
+          border-bottom: 3px double var(--gold); }
+  .mast .eyebrow { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; letter-spacing: 2px;
+          font-size: 10px; text-transform: uppercase; color: var(--gold); }
+  .mast h1 { margin: 4px 0 2px; font-size: 30px; font-weight: 900; letter-spacing: .5px; }
+  .mast .tag { font-style: italic; font-size: 13px; color: #fde9c0; }
+  .exclusive { background: var(--gold); color: var(--navy); text-align: center; font-weight: 700;
+          font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 11px;
+          letter-spacing: 1px; text-transform: uppercase; padding: 6px; }
+
+  /* Live status bar */
+  .livebar { display: flex; justify-content: center; align-items: center; gap: 8px; background: #fff8e8;
+          padding: 8px; font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 12px;
+          border-bottom: 1px solid #e3d9bd; color: #555; }
+  .pulse { width: 9px; height: 9px; border-radius: 50%; background: var(--green);
+          box-shadow: 0 0 0 0 rgba(27,125,63,.6); animation: pulse 1.8s infinite; }
+  @keyframes pulse { 0%{box-shadow:0 0 0 0 rgba(27,125,63,.6)} 70%{box-shadow:0 0 0 9px rgba(27,125,63,0)} 100%{box-shadow:0 0 0 0 rgba(27,125,63,0)} }
+
+  /* Flight strip */
+  .flight { display: flex; align-items: center; justify-content: space-around; padding: 16px 12px;
+          background: #fff8e8; border-bottom: 2px solid var(--navy); }
+  .ap { text-align: center; }
+  .ap .code { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 30px;
+          font-weight: 900; color: var(--navy); }
+  .ap .city { font-size: 10px; color: #666; text-transform: uppercase; letter-spacing: .5px;
+          font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; }
+  .ap .time { font-weight: 700; font-size: 15px; margin-top: 2px; }
+  .plane { text-align: center; color: var(--red); }
+  .plane .big { font-size: 24px; }
+  .plane .det { font-size: 9px; color: #666; font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; }
+
+  /* Airport panels */
+  .panel { margin: 14px; border: 2px solid var(--navy); border-radius: 10px; overflow: hidden; }
+  .panel h2 { margin: 0; background: var(--navy); color: var(--gold);
+          font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 14px;
+          padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; }
+  .panel h2 .role { font-size: 10px; color: #cdd6e6; font-weight: 400; }
+  .alerts { padding: 10px 12px; background: #fffdf8; }
+  .alert { border-left: 5px solid #999; border-radius: 6px; background: #f7f4ec; padding: 10px 12px;
+          margin-bottom: 10px; }
+  .alert:last-child { margin-bottom: 0; }
+  .alert.tornado { border-color: var(--red); background: #fff2f2; }
+  .alert.severe  { border-color: var(--amber); background: #fff7ec; }
+  .alert.watch   { border-color: #b8860b; background: #fffbe9; }
+  .alert.minor   { border-color: #7a8aa0; background: #f3f6fa; }
+  .alert .ev { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-weight: 800;
+          font-size: 14px; color: var(--navy); }
+  .alert.tornado .ev { color: var(--red); }
+  .alert .hl { font-size: 13px; margin: 4px 0 2px; }
+  .alert .meta { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 10px;
+          color: #777; margin-top: 4px; }
+  .nowarn { text-align: center; padding: 16px; color: var(--green); font-weight: 700;
+          font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; }
+  .nowarn .big { font-size: 30px; display: block; margin-bottom: 4px; }
+  .loading { text-align: center; padding: 18px; color: #888;
+          font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 13px; }
+  .err { text-align:center; padding: 14px; color: var(--red); font-size: 12px;
+          font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; }
+
+  /* Sources / footer */
+  .links { padding: 12px 16px; font-family: -apple-system, "Helvetica Neue", Arial, sans-serif;
+          font-size: 12px; background: #fff8e8; border-top: 2px solid var(--navy); }
+  .links b { color: var(--navy); }
+  .links a { display: inline-block; color: #14213d; text-decoration: none; background: #fff;
+          border: 1px solid #cdc3a6; border-radius: 16px; padding: 4px 11px; margin: 4px 4px 0 0; }
+  .foot { text-align: center; font-size: 11px; color: #8a8170; padding: 12px 16px 22px;
+          font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; }
+  .heart { color: var(--red); }
+  .refresh-btn { display:block; margin: 0 auto; background: var(--navy); color: var(--gold); border: none;
+          border-radius: 20px; padding: 8px 18px; font-size: 13px; font-weight: 700; cursor: pointer;
+          font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="mast">
+    <div class="eyebrow">★ Weather &amp; Skies Bureau ★</div>
+    <h1>The Crump Dispatch</h1>
+    <div class="tag">Live Flight Weather — UA2770</div>
+  </div>
+  <div class="exclusive">📨 Live edition prepared exclusively for Lisa Gardner ♥</div>
+
+  <div class="livebar">
+    <span class="pulse"></span>
+    <span id="updated">Fetching live National Weather Service alerts…</span>
+  </div>
+
+  <div class="flight">
+    <div class="ap"><div class="code">MSY</div><div class="city">New Orleans</div><div class="time">2:01 PM</div></div>
+    <div class="plane"><div class="big">✈</div><div class="det">UA2770<br>737-900 · 2h 45m</div></div>
+    <div class="ap"><div class="code">ORD</div><div class="city">Chicago O'Hare · T1</div><div class="time">4:46 PM</div></div>
+  </div>
+
+  <div class="panel">
+    <h2><span>🛬 ORD · Chicago O'Hare</span><span class="role">ARRIVAL</span></h2>
+    <div class="alerts" id="ord"><div class="loading">Loading live alerts…</div></div>
+  </div>
+
+  <div class="panel">
+    <h2><span>🛫 MSY · New Orleans</span><span class="role">DEPARTURE</span></h2>
+    <div class="alerts" id="msy"><div class="loading">Loading live alerts…</div></div>
+  </div>
+
+  <div style="text-align:center; margin: 6px 0 16px;">
+    <button class="refresh-btn" onclick="loadAll()">↻ Refresh Now</button>
+  </div>
+
+  <div class="links">
+    <b>📡 Official live sources:</b><br>
+    <a href="https://www.weather.gov/lot/">NWS Chicago</a>
+    <a href="https://www.weather.gov/lix/">NWS New Orleans</a>
+    <a href="https://www.spc.noaa.gov/">Storm Prediction Center</a>
+    <a href="https://flightaware.com/live/flight/UAL2770">Track UA2770</a>
+    <a href="https://www.united.com/">United App</a>
+  </div>
+
+  <div class="foot">
+    Auto-refreshes every 60 seconds from <b>api.weather.gov</b> (National Weather Service).<br>
+    Compiled with care for <b>Lisa Gardner</b> <span class="heart">♥</span> — informational only, not an official forecast.<br>
+    Always confirm with the NWS and United before &amp; during travel. Safe travels &amp; tailwinds!
+  </div>
+
+</div>
+
+<script>
+  // Airport coordinates
+  const SITES = {
+    ord: { lat: 41.9786, lon: -87.9048, name: "Chicago O'Hare" },
+    msy: { lat: 29.9934, lon: -90.2580, name: "New Orleans" }
+  };
+
+  function classify(ev) {
+    const e = (ev || '').toLowerCase();
+    if (e.includes('tornado warning')) return 'tornado';
+    if (e.includes('tornado')) return 'watch';
+    if (e.includes('severe thunderstorm warning')) return 'severe';
+    if (e.includes('warning')) return 'severe';
+    if (e.includes('watch')) return 'watch';
+    return 'minor';
+  }
+
+  function fmt(dtStr) {
+    if (!dtStr) return '';
+    try {
+      const d = new Date(dtStr);
+      return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+    } catch (e) { return ''; }
+  }
+
+  async function loadSite(key) {
+    const el = document.getElementById(key);
+    const s = SITES[key];
+    try {
+      const url = `https://api.weather.gov/alerts/active?point=${s.lat},${s.lon}`;
+      const res = await fetch(url, { headers: { 'Accept': 'application/geo+json' } });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      const feats = (data.features || []);
+
+      if (!feats.length) {
+        el.innerHTML = '<div class="nowarn"><span class="big">✅</span>No active alerts for ' + s.name + ' right now.</div>';
+        return;
+      }
+      // Sort: tornado first, then severe, then watches
+      const order = { tornado:0, severe:1, watch:2, minor:3 };
+      feats.sort((a,b) => order[classify(a.properties.event)] - order[classify(b.properties.event)]);
+
+      el.innerHTML = feats.map(f => {
+        const p = f.properties;
+        const cls = classify(p.event);
+        const hl = p.headline || p.parameterizedHeadline || '';
+        const areaParts = (p.areaDesc || '').split(';').map(s=>s.trim()).filter(Boolean);
+        const area = areaParts.slice(0,3).join('; ') + (areaParts.length>3 ? ' +'+(areaParts.length-3)+' more' : '');
+        const endTime = p.ends || p.expires; // ends = true event end; expires = NWS refresh time
+        return `<div class="alert ${cls}">
+            <div class="ev">${cls==='tornado'?'🌪 ':''}${p.event || 'Alert'}</div>
+            ${hl ? `<div class="hl">${hl}</div>` : ''}
+            <div class="meta">${area ? '📍 '+area+'<br>' : ''}${p.severity || ''}${endTime ? ' · until '+fmt(endTime) : ''}</div>
+          </div>`;
+      }).join('');
+    } catch (err) {
+      el.innerHTML = '<div class="err">⚠️ Could not load live alerts ('+err.message+'). Tap “Refresh Now”, or open NWS directly above.</div>';
+    }
+  }
+
+  function stamp() {
+    const now = new Date();
+    document.getElementById('updated').innerHTML =
+      'LIVE · updated ' + now.toLocaleTimeString('en-US', { hour:'numeric', minute:'2-digit', second:'2-digit', timeZoneName:'short' });
+  }
+
+  async function loadAll() {
+    document.getElementById('updated').textContent = 'Refreshing…';
+    await Promise.all([loadSite('ord'), loadSite('msy')]);
+    stamp();
+  }
+
+  loadAll();
+  setInterval(loadAll, 60000); // auto-refresh every 60s
+  // Refresh when she reopens the tab
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) loadAll(); });
+</script>
+</body>
+</html>
